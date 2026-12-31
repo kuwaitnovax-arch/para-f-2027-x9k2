@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Para Fatima · 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #070412;
+      --accent-pink: #ff5ec4;
+      --accent-purple: #a855f7;
+      --accent-cyan: #5ce1e6;
+      --seal-wine: #a31d52;
+      --paper: #fbf5ea;
+      --ink: #241b29;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #241038 0%, #0d0618 55%, #05020a 100%);
+      color: #fff;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    canvas#galaxy {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 0;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(20px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.96);
+    }
+
+    .header {
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2rem, 8vw, 2.7rem);
+      font-weight: 600;
+      text-shadow: 0 0 22px rgba(255, 94, 196, 0.45);
+    }
+
+    .header .heart {
+      margin-top: 2px;
+      font-size: 1.25rem;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1100px;
+    }
+
+    .envelope-wrap {
+      position: relative;
+      width: min(84vw, 320px);
+      aspect-ratio: 4 / 3;
+      cursor: pointer;
+      transition: transform 0.35s ease, opacity 0.45s ease;
+    }
+
+    .envelope-wrap:active {
+      transform: scale(0.97);
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background: linear-gradient(160deg, #ede7f6, #d4cae8);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65), 0 0 36px rgba(255, 94, 196, 0.25);
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 58%;
+      clip-path: polygon(0 0, 50% 100%, 100% 0);
+      background: linear-gradient(180deg, #faf7ff, #e0d8f2);
+      transform-origin: top center;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 3;
+    }
+
+    .envelope-front {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background: linear-gradient(180deg, transparent 36%, #f4effc 36%, #e2d9f4 100%);
+      clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+      z-index: 4;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 18%;
+    }
+
+    .seal {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #e64980, var(--seal-wine) 70%, #590d2a);
+      border: 2px solid rgba(255, 224, 234, 0.5);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48), inset 0 2px 6px rgba(255, 255, 255, 0.28);
+      display: grid;
+      place-items: center;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: #fff3f7;
+      transform: translateY(20px);
+    }
+
+    .letter-card {
+      position: absolute;
+      width: min(92vw, 355px);
+      max-height: 82%;
+      background: linear-gradient(180deg, #fffdf9 0%, var(--paper) 100%);
+      color: var(--ink);
+      border-radius: 20px;
+      padding: 22px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 40px rgba(168, 85, 247, 0.22);
+      overflow-y: auto;
+      opacity: 0;
+      transform: translateY(36px) scale(0.94);
+      pointer-events: none;
+      transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 6;
+      user-select: text;
+    }
+
+    .letter-card.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .envelope-wrap.hidden {
+      opacity: 0;
+      transform: scale(0.84) translateY(-20px);
+      pointer-events: none;
+    }
+
+    .letter-card p {
+      margin: 0 0 11px;
+      font-size: 0.95rem;
+      line-height: 1.56;
+    }
+
+    .letter-card .greeting {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.55rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #3a1f47;
+    }
+
+    .letter-card .sign {
+      margin-top: 12px;
+      margin-bottom: 14px;
+      text-align: right;
+      font-weight: 600;
+      color: #4f2c63;
+    }
+
+    .cta-btn {
+      width: 100%;
+      border: 1.5px solid rgba(255, 130, 215, 0.85);
+      border-radius: 999px;
+      padding: 13px 20px;
+      background: linear-gradient(90deg, rgba(255, 94, 196, 0.35), rgba(168, 85, 247, 0.42));
+      backdrop-filter: blur(10px);
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      box-shadow: 0 0 24px rgba(255, 94, 196, 0.38);
+      cursor: pointer;
+    }
+
+    .cta-btn:active {
+      transform: scale(0.97);
+    }
+
+    .cta-btn.light {
+      background: linear-gradient(90deg, #ff5ec4, #a855f7);
+      border: none;
+      margin-top: 4px;
+      box-shadow: 0 10px 24px rgba(168, 85, 247, 0.4);
+    }
+
+    .hint {
+      font-size: 0.83rem;
+      color: rgba(235, 224, 255, 0.78);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .galaxy-ui {
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+
+    .galaxy-title {
+      position: fixed;
+      top: max(22px, env(safe-area-inset-top));
+      left: 0;
+      right: 0;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .galaxy-title.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .galaxy-title h2 {
+      margin: 0;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.9rem, 7.5vw, 2.5rem);
+      font-weight: 600;
+      text-shadow: 0 0 24px rgba(255, 94, 196, 0.65);
+    }
+
+    .galaxy-title p {
+      margin: 2px 0 0;
+      font-size: 0.9rem;
+      color: rgba(255, 226, 246, 0.88);
+    }
+
+    .galaxy-controls {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .spin-pill {
+      padding: 13px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 200, 240, 0.6);
+      background: linear-gradient(135deg, rgba(255, 118, 200, 0.85), rgba(168, 85, 247, 0.82));
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      box-shadow: 0 0 28px rgba(255, 94, 196, 0.55);
+      cursor: pointer;
+    }
+
+    .spin-pill:active {
+      transform: scale(0.95);
+    }
+
+    .back-link {
+      background: none;
+      border: none;
+      color: rgba(235, 224, 255, 0.72);
+      font-size: 0.82rem;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="galaxy"></canvas>
+
+  <section class="screen" id="letterScreen">
+    <header class="header">
+      <h1>✨ Para Fatima ✨</h1>
+      <div class="heart">🩵</div>
+    </header>
+
+    <div class="stage">
+      <div class="envelope-wrap" id="envelope" role="button" tabindex="0" aria-label="Abrir sobre">
+        <div class="envelope-back"></div>
+        <div class="envelope-flap" id="flap"></div>
+        <div class="envelope-front">
+          <div class="seal">F</div>
+        </div>
+      </div>
+
+      <article class="letter-card" id="letterCard">
+        <p class="greeting">Fatima,</p>
+        <p>
+          Aunque los caminos cambien y ya no estemos en el mismo lugar de antes, quería despedir el año deseándote lo mejor. Gracias por los momentos compartidos, por lo bueno que dejamos y por haber formado parte de mi historia.
+        </p>
+        <p>
+          Que este nuevo año te traiga paz, salud, risas sinceras y todo lo que mereces. Aquí siempre habrá un buen recuerdo.
+        </p>
+        <p>
+          No quería cerrar el año sin desearte lo mejor para 2027. Más allá de todo, te guardo cariño y te deseo paz, salud y cosas buenas.
+        </p>
+        <p class="sign">— Ayoub 🩵</p>
+        <button class="cta-btn light" id="openGalaxyBtn" type="button">
+          🌌 Abrir tu regalo en las estrellas ✨
+        </button>
+      </article>
+    </div>
+
+    <div style="width: 100%; max-width: 340px;">
+      <button class="cta-btn" id="openEnvelopeBtn" type="button">
+        ✉️ Abrir carta
+      </button>
+      <div class="hint" id="letterHint">Toca el sobre o el botón</div>
+    </div>
+  </section>
+
+  <section class="screen hidden galaxy-ui" id="galaxyScreen">
+    <div class="galaxy-title" id="galaxyTitle">
+      <h2>Fatima 🩵</h2>
+      <p>Feliz Año Nuevo 2027</p>
+    </div>
+
+    <div class="galaxy-controls">
+      <div class="hint" id="galaxyHint">Arrastra el dedo para girar la galaxia ✨</div>
+      <button class="spin-pill" id="morphBtn" type="button">¡Girar galaxia! ✨</button>
+      <button class="back-link" id="backToLetterBtn" type="button">Volver a leer la carta</button>
+    </div>
+  </section>
+
+  <script>
+    const canvas = document.getElementById('galaxy');
+    const ctx = canvas.getContext('2d');
+
+    const letterScreen = document.getElementById('letterScreen');
+    const galaxyScreen = document.getElementById('galaxyScreen');
+    const envelope = document.getElementById('envelope');
+    const flap = document.getElementById('flap');
+    const letterCard = document.getElementById('letterCard');
+    const openEnvelopeBtn = document.getElementById('openEnvelopeBtn');
+    const openGalaxyBtn = document.getElementById('openGalaxyBtn');
+    const backToLetterBtn = document.getElementById('backToLetterBtn');
+    const morphBtn = document.getElementById('morphBtn');
+    const galaxyTitle = document.getElementById('galaxyTitle');
+    const galaxyHint = document.getElementById('galaxyHint');
+    const letterHint = document.getElementById('letterHint');
+
+    let w = 0, h = 0, dpr = 1;
+    let mode = 'letter';
+    let shapeMode = 'spiral';
+
+    let rotY = 0;
+    let tiltX = 0.58;
+    let spinVel = 0.008;
+    let targetSpin = 0.008;
+    let isDragging = false;
+    let lastX = 0, lastY = 0;
+    let dragDist = 0;
+
+    const PARTICLE_COUNT = 520;
+    const particles = [];
+    const bgStars = [];
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function initBgStars() {
+      bgStars.length = 0;
+      for (let i = 0; i < 85; i++) {
+        bgStars.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 1.4 + 0.3,
+          p: Math.random() * Math.PI * 2,
+          s: Math.random() * 0.025 + 0.008
+        });
+      }
+    }
+
+    function createHeartPoint(i, total) {
+      const t = (i / total) * Math.PI * 2;
+      const scale = Math.min(w, h) * 0.022;
+      const layer = 0.72 + Math.random() * 0.38;
+      const hx = 16 * Math.pow(Math.sin(t), 3) * scale * layer;
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * scale * layer;
+      return { x: hx, y: hy, z: (Math.random() - 0.5) * 28 };
+    }
+
+    function initParticles() {
+      particles.length = 0;
+      const palette = ['#ffffff', '#ffd6f3', '#ff8ad4', '#d8a6ff', '#7de9f7'];
+      const arms = 4;
+      const maxR = Math.min(w, h) * 0.43;
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const arm = i % arms;
+        const frac = Math.pow(Math.random(), 0.78);
+        const r = frac * maxR;
+        const angle = (arm * Math.PI * 2) / arms + frac * 5.2 + (Math.random() - 0.5) * 0.55;
+        const sy = (Math.random() - 0.5) * (1 - frac * 0.6) * 24;
+
+        const heart = createHeartPoint(i, PARTICLE_COUNT);
+
+        particles.push({
+          x: Math.cos(angle) * r,
+          y: sy,
+          z: Math.sin(angle) * r,
+          r,
+          baseAngle: angle,
+          sy,
+          hx: heart.x,
+          hy: heart.y,
+          hz: heart.z,
+          size: Math.random() * 2.1 + 0.9,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          alpha: Math.random() * 0.55 + 0.45
+        });
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+
+      for (const s of bgStars) {
+        s.p += s.s;
+        const a = 0.28 + 0.65 * (0.5 + 0.5 * Math.sin(s.p));
+        ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const cx = w * 0.5;
+      const cy = mode === 'galaxy' ? h * 0.47 : h * 0.5;
+
+      const glowRadius = Math.min(w, h) * (shapeMode === 'heart' ? 0.38 : 0.34);
+      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, glowRadius);
+      grad.addColorStop(0, mode === 'galaxy' ? 'rgba(255, 160, 230, 0.32)' : 'rgba(180, 120, 255, 0.14)');
+      grad.addColorStop(0.45, 'rgba(130, 45, 185, 0.14)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (!isDragging) {
+        spinVel += (targetSpin - spinVel) * 0.04;
+      }
+      rotY += spinVel;
+
+      const cosT = Math.cos(tiltX);
+      const sinT = Math.sin(tiltX);
+      const fov = 560;
+
+      for (const p of particles) {
+        let tx, ty, tz;
+
+        if (shapeMode === 'spiral' || mode === 'letter') {
+          const ang = p.baseAngle + rotY;
+          const rawX = Math.cos(ang) * p.r;
+          const rawZ = Math.sin(ang) * p.r;
+          const rawY = p.sy;
+          tx = rawX;
+          ty = rawY * cosT - rawZ * sinT;
+          tz = rawY * sinT + rawZ * cosT;
+        } else {
+          const wob = Math.sin(rotY * 0.8) * 0.18;
+          const cw = Math.cos(wob), sw = Math.sin(wob);
+          tx = p.hx * cw - p.hz * sw;
+          ty = p.hy - 12;
+          tz = p.hx * sw + p.hz * cw;
+        }
+
+        const ease = mode === 'galaxy' ? 0.085 : 0.05;
+        p.x += (tx - p.x) * ease;
+        p.y += (ty - p.y) * ease;
+        p.z += (tz - p.z) * ease;
+
+        const scale = fov / (fov + p.z + 180);
+        const sx = cx + p.x * scale;
+        const sy = cy + p.y * scale;
+        const sr = Math.max(0.5, p.size * scale);
+
+        ctx.globalAlpha = Math.max(0.15, Math.min(1, p.alpha * (mode === 'galaxy' ? 1 : 0.45)));
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      requestAnimationFrame(draw);
+    }
+
+    function openEnvelope() {
+      flap.style.transform = 'rotateX(180deg)';
+      setTimeout(() => {
+        envelope.classList.add('hidden');
+        letterCard.classList.add('open');
+        openEnvelopeBtn.style.display = 'none';
+        letterHint.style.display = 'none';
+      }, 280);
+    }
+
+    envelope.addEventListener('click', openEnvelope);
+    openEnvelopeBtn.addEventListener('click', openEnvelope);
+
+    openGalaxyBtn.addEventListener('click', () => {
+      mode = 'galaxy';
+      shapeMode = 'spiral';
+      targetSpin = 0.012;
+      spinVel = 0.14;
+      letterScreen.classList.add('hidden');
+      galaxyScreen.classList.remove('hidden');
+      galaxyTitle.classList.remove('show');
+      morphBtn.textContent = '¡Girar galaxia! ✨';
+      galaxyHint.textContent = 'Arrastra el dedo para jugar con las estrellas';
+    });
+
+    backToLetterBtn.addEventListener('click', () => {
+      mode = 'letter';
+      shapeMode = 'spiral';
+      galaxyScreen.classList.add('hidden');
+      letterScreen.classList.remove('hidden');
+    });
+
+    morphBtn.addEventListener('click', () => {
+      if (shapeMode === 'spiral') {
+        spinVel = 0.24;
+        shapeMode = 'heart';
+        targetSpin = 0.01;
+        galaxyTitle.classList.add('show');
+        morphBtn.textContent = 'Volver a galaxia 🌌';
+        galaxyHint.textContent = 'Desliza de lado para convertirlo en estrellas';
+      } else {
+        spinVel = 0.18;
+        shapeMode = 'spiral';
+        targetSpin = 0.012;
+        galaxyTitle.classList.remove('show');
+        morphBtn.textContent = '¡Girar galaxia! ✨';
+        galaxyHint.textContent = 'Arrastra el dedo para jugar con las estrellas';
+      }
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (mode !== 'galaxy') return;
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      dragDist = 0;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging || mode !== 'galaxy') return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      dragDist += Math.hypot(dx, dy);
+
+      spinVel = dx * 0.008;
+      rotY += dx * 0.006;
+      tiltX = Math.max(-0.4, Math.min(1.25, tiltX + dy * 0.004));
+
+      if (shapeMode === 'heart' && dragDist > 65) {
+        shapeMode = 'spiral';
+        galaxyTitle.classList.remove('show');
+        morphBtn.textContent = '¡Girar galaxia! ✨';
+        galaxyHint.textContent = 'Arrastra el dedo para jugar con las estrellas';
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
+    window.addEventListener('resize', () => {
+      resize();
+      initBgStars();
+      initParticles();
+    });
+
+    resize();
+    initBgStars();
+    initParticles();
+    draw();
+  </script>
+</body>
+</html>
